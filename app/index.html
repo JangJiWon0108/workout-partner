@@ -93,6 +93,29 @@ label.f{display:grid;gap:6px;font-size:13px;color:var(--ink-3);font-weight:500}
 .stat .v{font-size:24px;font-weight:700;line-height:1.25;margin:2px 0 6px}
 .stat .v small{font-size:15px;font-weight:600;color:var(--ink-2);margin-left:1px}
 
+
+/* 골격근 · 지방 분석: 표준 범위 막대 */
+.an{display:grid;grid-template-columns:76px minmax(0,1fr) 64px;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.an:first-child{border-top:0;padding-top:0}
+.an .k{font-size:14px;font-weight:600}
+.an .k small{display:block;font-size:12px;color:var(--ink-3);font-weight:500}
+.an .v{text-align:right;font-size:17px;font-weight:700}
+.an .v small{display:block;font-size:12px;font-weight:600}
+.rt{position:relative;height:10px;background:var(--fill-2);border-radius:999px}
+.rt .std{position:absolute;top:0;bottom:0;background:#bfe8d4;border-radius:999px}
+.mk{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none}
+.mk.now{background:#3182f6;border:2px solid #fff;box-shadow:0 0 0 1px #3182f6}
+.mk.prev{background:#fff;border:2px solid #9fbff5}
+.rt .mk{position:absolute;top:50%;transform:translate(-50%,-50%);width:16px;height:16px}
+.rt .mk.prev{width:12px;height:12px}
+.st-ok{color:var(--good)}.st-hi{color:var(--bad)}.st-lo{color:#e8890c}
+/* 변화 추이: 항목마다 한 줄 */
+.tr{display:grid;grid-template-columns:100px minmax(0,1fr);gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.tr:first-child{border-top:0;padding-top:0}
+.tr .k{font-size:14px;color:var(--ink-2);font-weight:600}
+.tr .v{font-size:22px;font-weight:700;line-height:1.3}
+.tr .v small{font-size:13px;color:var(--ink-2);font-weight:600;margin-left:1px}
+.tr .fig{height:120px}
 /* 진행 막대 */
 .prog{display:grid;gap:8px}
 .prog .top{display:flex;align-items:baseline;justify-content:space-between}
@@ -217,6 +240,17 @@ dialog.photo .bar button{background:rgba(255,255,255,.18);color:#fff;border-radi
   <div class="card" id="hero"></div>
 
   <div class="card">
+    <div class="card-h"><h2>골격근 · 지방 분석</h2><span class="aside" id="anDate"></span></div>
+    <div id="analysis"></div>
+    <div class="legend" style="margin-top:14px"><span><i class="band"></i>표준 범위</span><span><span class="mk now"></span>이번 측정</span><span><span class="mk prev"></span>지난 측정</span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h2>변화 추이</h2><span class="aside" id="ibCount"></span></div>
+    <div id="trends"></div>
+  </div>
+
+  <div class="card">
     <div class="card-h"><h2>오늘</h2><span class="aside" id="todayDiet"></span></div>
     <div class="grid2" style="gap:18px">
       <div class="prog"><div class="cap">칼로리</div><div class="top"><b class="num" id="kcalNow"></b></div><div class="track" id="kcalBar"><i></i></div></div>
@@ -232,13 +266,6 @@ dialog.photo .bar button{background:rgba(255,255,255,.18);color:#fff;border-radi
   <div class="card">
     <div class="card-h"><h2>이번 주 운동</h2><span class="aside num" id="weekCount"></span></div>
     <div class="week" id="week"></div>
-  </div>
-
-  <div class="card">
-    <div class="card-h"><h2>인바디 변화</h2><span class="aside" id="ibCount"></span></div>
-    <div class="seg" id="metricSeg" role="group" aria-label="항목"></div>
-    <div class="chart-head"><div><div class="cap" id="mLbl"></div><div class="big num" id="mNow"></div></div><span id="mDelta"></span></div>
-    <div class="fig" id="mChart"></div>
   </div>
 
   <div class="card">
@@ -619,12 +646,11 @@ function lineChart(box, series, o) {
 
 /* 5) 대시보드 */
 const METRICS = [
-  { k: 'fat', n: '체지방량', u: 'kg', down: true },
+  { k: 'weight', n: '체중', u: 'kg', down: true },
   { k: 'muscle', n: '골격근량', u: 'kg', down: false },
-  { k: 'pbf', n: '체지방률', u: '%', down: true },
-  { k: 'weight', n: '체중', u: 'kg', down: true }
+  { k: 'fat', n: '체지방량', u: 'kg', down: true },
+  { k: 'pbf', n: '체지방률', u: '%', down: true }
 ];
-let metric = 'fat';
 function renderHome() {
   const t = today(), st = S.settings, ib = IB();
   const a = ib[ib.length - 2], b = ib[ib.length - 1];
@@ -659,20 +685,9 @@ function renderHome() {
     const rr = routineOf(d), dn = logDone(d);
     return `<div class="d ${d === t ? 'today' : ''}">${DOW[parse(d).getDay()]}<span class="dot ${dn ? 'done' : rr ? 'plan' : ''}">${dn ? ICON_CHECK : rr || '·'}</span></div>`;
   }).join('');
-  // 인바디 변화
-  $('#ibCount').textContent = ib.length ? `${ib.length}번 측정` : '';
-  $('#metricSeg').innerHTML = METRICS.map(x => `<button aria-pressed="${x.k === metric}" data-m="${x.k}">${x.n}</button>`).join('');
-  $('#metricSeg').querySelectorAll('button').forEach(bt => bt.onclick = () => { metric = bt.dataset.m; renderHome(); });
-  const M = METRICS.find(x => x.k === metric);
-  const pts = ib.filter(x => x[M.k] != null).map(x => ({ date: x.date, v: x[M.k] }));
-  if (!pts.length) { $('#mLbl').textContent = ''; $('#mNow').textContent = ''; $('#mDelta').innerHTML = ''; $('#mChart').innerHTML = '<div class="empty">측정 기록이 없습니다</div>'; }
-  else {
-    const L = pts[pts.length - 1], F = pts[0];
-    $('#mLbl').textContent = `${M.n} · ${short(L.date)}`;
-    $('#mNow').innerHTML = `${L.v}<small>${M.u}</small>`;
-    $('#mDelta').innerHTML = pts.length > 1 ? `<span class="cap">처음보다</span> ${deltaBadge(L.v - F.v, M.u, M.down)}` : '';
-    lineChart($('#mChart'), [{ pts }], { fmt: v => v + M.u, aria: `${M.n} 변화`, minSpan: M.k === 'pbf' ? 2 : 1.5 });
-  }
+  // 골격근 · 지방 분석, 변화 추이
+  renderAnalysis(ib);
+  renderTrends(ib);
   renderProjection(ib);
   // 측정 기록
   $('#recList').innerHTML = ib.length ? ib.slice().reverse().slice(0, 4).map(x => `<div class="rec">
@@ -684,6 +699,43 @@ function renderHome() {
   renderWeightChart();
   const nx = st.nextInbody;
   if (nx) { const dd = Math.round((parse(nx) - parse(t)) / 864e5); $('#dday').textContent = `다음 인바디 ${dd > 0 ? 'D-' + dd : dd === 0 ? '오늘' : '지남'}`; } else $('#dday').textContent = '';
+}
+/* 표준 범위 막대. 근육 표준은 결과지의 근육조절량으로 구한 목표의 ±10% */
+const AN = [
+  { k: 'weight', n: '체중', u: 'kg', lo: 54.7, hi: 73.9, min: 45, max: 85 },
+  { k: 'muscle', n: '골격근량', u: 'kg', lo: 29.0, hi: 35.4, min: 24, max: 40 },
+  { k: 'fat', n: '체지방량', u: 'kg', lo: 7.7, hi: 15.4, min: 0, max: 25 },
+  { k: 'pbf', n: '체지방률', u: '%', lo: 10, hi: 20, min: 0, max: 35 },
+  { k: 'bmi', n: 'BMI', u: '', lo: 18.5, hi: 23, min: 14, max: 32 },
+  { k: 'whr', n: '복부지방률', u: '', lo: 0.80, hi: 0.90, min: 0.7, max: 1.1 },
+  { k: 'vfl', n: '내장지방', u: '레벨', lo: 1, hi: 9, min: 0, max: 20 }
+];
+function renderAnalysis(ib) {
+  const b = ib[ib.length - 1], a = ib[ib.length - 2], box = $('#analysis');
+  if (!b) { box.innerHTML = '<div class="empty">측정 기록이 없습니다</div>'; $('#anDate').textContent = ''; return; }
+  $('#anDate').textContent = short(b.date) + ' 측정';
+  const pct = (x, r) => Math.max(0, Math.min(100, (x - r.min) / (r.max - r.min) * 100));
+  box.innerHTML = AN.filter(r => b[r.k] != null).map(r => {
+    const v = b[r.k], st = v < r.lo ? ['st-lo', '표준이하'] : v > r.hi ? ['st-hi', '표준이상'] : ['st-ok', '표준'];
+    const prev = a && a[r.k] != null ? `<span class="mk prev" style="left:${pct(a[r.k], r)}%" title="지난 측정 ${a[r.k]}"></span>` : '';
+    return `<div class="an"><div class="k">${r.n}<small>표준 ${r.lo}~${r.hi}</small></div>
+      <div class="rt" role="img" aria-label="${r.n} ${v}${r.u}, ${st[1]}"><span class="std" style="left:${pct(r.lo, r)}%;width:${pct(r.hi, r) - pct(r.lo, r)}%"></span>${prev}<span class="mk now" style="left:${pct(v, r)}%"></span></div>
+      <div class="v num">${v}<small class="${st[0]}">${st[1]}</small></div></div>`;
+  }).join('');
+}
+function renderTrends(ib) {
+  const box = $('#trends');
+  $('#ibCount').textContent = ib.length ? `${ib.length}번 측정` : '';
+  if (!ib.length) { box.innerHTML = '<div class="empty">측정 기록이 없습니다</div>'; return; }
+  box.innerHTML = METRICS.map(M => `<div class="tr"><div><div class="k">${M.n}</div><div class="v num" id="tv-${M.k}"></div><div id="td-${M.k}"></div></div><div class="fig" id="tc-${M.k}"></div></div>`).join('');
+  METRICS.forEach(M => {
+    const pts = ib.filter(x => x[M.k] != null).map(x => ({ date: x.date, v: x[M.k] }));
+    if (!pts.length) return;
+    const L = pts[pts.length - 1], F = pts[0];
+    $('#tv-' + M.k).innerHTML = `${L.v}<small>${M.u}</small>`;
+    $('#td-' + M.k).innerHTML = pts.length > 1 ? deltaBadge(L.v - F.v, M.u, M.down) : '';
+    lineChart($('#tc-' + M.k), [{ pts }], { fmt: v => v + M.u, aria: `${M.n} 변화`, minSpan: M.k === 'pbf' ? 2 : 1.5 });
+  });
 }
 function fillThumbs(root) {
   root.querySelectorAll('[data-photo]').forEach(async el => {
