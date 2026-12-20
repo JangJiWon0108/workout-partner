@@ -700,10 +700,10 @@ function renderHome() {
   const nx = st.nextInbody;
   if (nx) { const dd = Math.round((parse(nx) - parse(t)) / 864e5); $('#dday').textContent = `다음 인바디 ${dd > 0 ? 'D-' + dd : dd === 0 ? '오늘' : '지남'}`; } else $('#dday').textContent = '';
 }
-/* 표준 범위 막대. 근육 표준은 결과지의 근육조절량으로 구한 목표의 ±10% */
+/* 표준 범위 막대. 근육 표준은 결과지 막대의 90~110% 구간 */
 const AN = [
   { k: 'weight', n: '체중', u: 'kg', lo: 54.7, hi: 73.9, min: 45, max: 85 },
-  { k: 'muscle', n: '골격근량', u: 'kg', lo: 29.0, hi: 35.4, min: 24, max: 40 },
+  { k: 'muscle', n: '골격근량', u: 'kg', lo: 26.8, hi: 32.8, min: 24, max: 40 },
   { k: 'fat', n: '체지방량', u: 'kg', lo: 7.7, hi: 15.4, min: 0, max: 25 },
   { k: 'pbf', n: '체지방률', u: '%', lo: 10, hi: 20, min: 0, max: 35 },
   { k: 'bmi', n: 'BMI', u: '', lo: 18.5, hi: 23, min: 14, max: 32 },
